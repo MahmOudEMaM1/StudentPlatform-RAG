@@ -36,12 +36,13 @@ class RagService:
             payload = result.payload
             chunk_text = payload.get("text", "")
             metadata = payload.get("metadata", {})
-
+            source_file = metadata.get("source", "Unknown")
+            source_name_clean = source_file.replace(".pdf", "")
             # Add to the context string that the LLM will read
             context_text += f"\n[Reference {idx + 1}]:\n{chunk_text}\n"
             # Add to the structured references list that the Frontend will display
             references.append(Reference(
-                source_book=metadata.get("source", "Unknown"),
+                source_book=source_name_clean,
                 page_number=metadata.get("page_number", 0),
                 text_snippet=chunk_text[:150] + "..." # A small preview snippet
             ))
@@ -50,8 +51,11 @@ class RagService:
         system_prompt = (
             "You are a helpful and academic teaching assistant. "
             "Answer the user's question based ONLY on the provided context below. "
+            "Use the conversation history if the user's question refers to previous topics. "
             "If the answer is not in the context, politely say that you cannot find the answer in the provided books. "
-            "Always answer in the same language as the user's question (Arabic or English).\n\n"
+            "Always answer in the same language as the user's question (Arabic or English). "
+            "CRITICAL RULE: DO NOT mention 'Reference', 'Source', or context numbers in your answer (e.g., never say 'According to Reference 1'). Just provide the direct answer cleanly.\n\n"
+            "your responce shoud be structure in points or numbers"
             f"CONTEXT:\n{context_text}"
         )
 
